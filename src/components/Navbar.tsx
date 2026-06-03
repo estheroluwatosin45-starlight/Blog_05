@@ -1,0 +1,154 @@
+import { Link, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../lib/auth';
+import { Menu, X, Hexagon } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { cn } from '../lib/utils';
+
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const links = [
+    { name: 'Home', path: '/' },
+    { name: 'About', path: '/about' },
+    { name: 'Blog', path: '/blog' },
+    { name: 'Contact', path: '/contact' },
+  ];
+
+  return (
+    <>
+      <div className="fixed top-0 left-0 right-0 z-50 flex justify-center px-4 pt-6 pointer-events-none">
+        <motion.nav 
+          initial={{ y: -100, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+          className={cn(
+            "pointer-events-auto flex w-full max-w-5xl items-center justify-between rounded-full px-6 py-3 transition-all duration-300",
+            "bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)]",
+            scrolled ? "py-2 shadow-[0_16px_48px_rgba(0,0,0,0.1)]" : ""
+          )}
+        >
+          <Link to="/" className="flex items-center gap-2 group">
+            <Hexagon className="h-7 w-7 text-emerald-500 group-hover:scale-110 transition-transform duration-300" />
+            <span className="font-bold text-lg tracking-tight">Nexus</span>
+          </Link>
+
+          {/* Desktop */}
+          <div className="hidden md:flex items-center gap-8 bg-black/5 dark:bg-white/5 px-6 py-2 rounded-full">
+            {links.map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={cn(
+                  "text-sm font-semibold transition-all hover:text-emerald-500 relative py-1",
+                  location.pathname === link.path ? "text-emerald-500" : "text-slate-600 dark:text-slate-300"
+                )}
+              >
+                {link.name}
+                {location.pathname === link.path && (
+                   <motion.div layoutId="nav-pill" className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-500" />
+                )}
+              </Link>
+            ))}
+          </div>
+
+          <div className="hidden md:flex items-center gap-4">
+            {user ? (
+              <div className="flex items-center gap-4">
+                {user.role === 'admin' && (
+                  <Link to="/admin" className="text-sm font-semibold text-slate-600 hover:text-emerald-500 transition-colors">
+                    Dashboard
+                  </Link>
+                )}
+                <button
+                  onClick={logout}
+                  className="text-sm font-semibold text-slate-600 hover:text-rose-500 transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center justify-center rounded-full bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-500 hover:shadow-lg hover:shadow-emerald-500/20 transition-all dark:bg-white dark:text-slate-900 dark:hover:bg-emerald-400"
+              >
+                Sign In
+              </Link>
+            )}
+          </div>
+
+          {/* Mobile toggle */}
+          <div className="md:hidden flex items-center">
+             <button onClick={() => setIsOpen(!isOpen)} className="text-slate-600 hover:text-emerald-500 transition-colors p-1">
+                {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+             </button>
+          </div>
+        </motion.nav>
+      </div>
+
+      {/* Mobile Menu Overlay */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div 
+            initial={{ opacity: 0, y: -20, scale: 0.95 }} 
+            animate={{ opacity: 1, y: 0, scale: 1 }} 
+            exit={{ opacity: 0, y: -20, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-4 top-24 z-40 md:hidden glass-card overflow-hidden shadow-2xl border border-white/40 dark:border-white/10"
+          >
+            <div className="p-4 flex flex-col space-y-2">
+               {links.map((link) => (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={() => setIsOpen(false)}
+                  className={cn(
+                    "block px-4 py-3 rounded-xl text-base font-semibold text-center transition-colors",
+                    location.pathname === link.path 
+                       ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400" 
+                       : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                  )}
+                >
+                  {link.name}
+                </Link>
+              ))}
+              <div className="h-px bg-slate-200 dark:bg-slate-800 my-2" />
+              {user ? (
+                 <>
+                   {user.role === 'admin' && (
+                      <Link to="/admin" onClick={() => setIsOpen(false)} className="block px-4 py-3 text-center rounded-xl font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        Admin Dashboard
+                      </Link>
+                   )}
+                   <button
+                      onClick={() => { logout(); setIsOpen(false); }}
+                      className="block w-full px-4 py-3 text-center rounded-xl font-semibold text-primary text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                    >
+                      Logout
+                    </button>
+                 </>
+              ) : (
+                  <Link
+                  to="/login"
+                  onClick={() => setIsOpen(false)}
+                  className="block w-full px-4 py-3 text-center rounded-xl font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 mt-2"
+                >
+                  Sign In
+                </Link>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
